@@ -1,126 +1,89 @@
 <?php
 include 'db.php';
+$pageTitle = 'Edit Registration — EventHub';
 
-$id = $_GET['id'];
-$result = mysqli_query($conn, "SELECT * FROM registrations WHERE id=$id");
-$row = mysqli_fetch_assoc($result);
+$id = (int)($_GET['id'] ?? 0);
+// fetch current registration with related user/event
+$sql = "SELECT r.*, u.name AS user_name, e.event_name AS event_title
+    FROM registrations r
+    JOIN users u ON r.user_id = u.id
+    JOIN events e ON r.event_id = e.id
+    WHERE r.id = ?";
+$stmt = $pdo->prepare($sql);
+$stmt->execute([$id]);
+$row = $stmt->fetch();
+
+if (!$row) {
+  header('Location: index.php');
+  exit;
+}
 
 if(isset($_POST['update'])) {
-    $name = $_POST['full_name'];
-    $email = $_POST['email'];
-    $phone = $_POST['phone'];
-    $event = $_POST['event_name'];
+  $user_id = (int)$_POST['user_id'];
+  $event_id = (int)$_POST['event_id'];
+  $phone = $_POST['phone'];
 
-    mysqli_query($conn, "UPDATE registrations SET 
-        full_name='$name',
-        email='$email',
-        phone='$phone',
-        event_name='$event'
-        WHERE id=$id");
+  $upd = $pdo->prepare("UPDATE registrations SET user_id=?, event_id=?, phone=? WHERE id=?");
+  $upd->execute([$user_id, $event_id, $phone, $id]);
 
-    header("Location: index.php");
+  header("Location: index.php?updated=1");
+  exit;
 }
 ?>
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Edit Registration</title>
-
-<style>
-body{
-    font-family: Arial;
-    background:#f4f6f9;
-    margin:0;
-    padding:20px;
-}
-
-.container{
-    width:40%;
-    margin:auto;
-    background:white;
-    padding:25px;
-    border-radius:12px;
-    box-shadow:0 2px 15px rgba(0,0,0,0.1);
-}
-
-h2{
-    text-align:center;
-    color:#333;
-    margin-bottom:20px;
-}
-
-label{
-    font-weight:bold;
-    font-size:14px;
-}
-
-input{
-    width:100%;
-    padding:12px;
-    margin:8px 0 15px 0;
-    border-radius:6px;
-    border:1px solid #ddd;
-    font-size:14px;
-}
-
-button{
-    width:100%;
-    padding:12px;
-    border:none;
-    border-radius:6px;
-    background:#2c3e50;
-    color:white;
-    font-size:16px;
-    cursor:pointer;
-}
-
-button:hover{
-    background:#34495e;
-}
-
-a{
-    display:block;
-    text-align:center;
-    margin-top:15px;
-    text-decoration:none;
-    color:#3498db;
-}
-</style>
-
+  <meta charset="utf-8">
+  <title><?php echo isset($pageTitle) ? $pageTitle : 'EventHub'; ?></title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+<header>
+  <nav>
+  <a href="index.php">Home</a>
+  <a href="create.php">New Registration</a>
+  <a href="add_user.php">Add User</a>
+  <a href="add_event.php">Add Event</a>
+  </nav>
+</header>
 
-<div class="container">
+<div class="page">
+  <h1>✏ Edit Registration</h1>
 
-<h2>✏ Edit Registration</h2>
+  <form method="POST">
+    <label>Select User</label>
+    <select name="user_id" required>
+    <?php
+    $users = $pdo->query("SELECT id,name FROM users ORDER BY name")->fetchAll();
+    foreach ($users as $u) {
+      $sel = $u['id'] == $row['user_id'] ? ' selected' : '';
+      echo "<option value='" . (int)$u['id'] . "'{$sel}>" . htmlspecialchars($u['name']) . "</option>";
+    }
+    ?>
+    </select>
 
-<form method="POST">
+    <label>Select Event</label>
+    <select name="event_id" required>
+    <?php
+    $events = $pdo->query("SELECT id,event_name FROM events ORDER BY event_date")->fetchAll();
+    foreach ($events as $e) {
+      $sel = $e['id'] == $row['event_id'] ? ' selected' : '';
+      echo "<option value='" . (int)$e['id'] . "'{$sel}>" . htmlspecialchars($e['event_name']) . "</option>";
+    }
+    ?>
+    </select>
 
-<label>Full Name</label>
-<input type="text" name="full_name" 
-value="<?= $row['full_name']; ?>" required>
+    <label>Phone</label>
+    <input type="text" name="phone" value="<?= htmlspecialchars($row['phone']); ?>" required>
 
-<label>Email</label>
-<input type="email" name="email" 
-value="<?= $row['email']; ?>" required>
+    <button type="submit" name="update">Update</button>
+  </form>
 
-<label>Phone</label>
-<input type="text" name="phone" 
-value="<?= $row['phone']; ?>" required>
-
-<label>Event Name</label>
-<input type="text" name="event_name" 
-value="<?= $row['event_name']; ?>" required>
-
-<button type="submit" name="update">Update</button>
-
-<a href="index.php">← Back to List</a>
-
-</form>
-
+  <p><a href="index.php">← Back to List</a></p>
 </div>
 
+<footer style="text-align:center;margin:2rem 0;">
+    &copy; <?= date('Y') ?> EventHub
+</footer>
 </body>
 </html>

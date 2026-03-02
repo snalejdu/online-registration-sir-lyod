@@ -1,112 +1,87 @@
 <?php
 include 'db.php';
 
-if(isset($_POST['submit'])) {
-    $name = $_POST['full_name'];
-    $email = $_POST['email'];
-    $phone = $_POST['phone'];
-    $event = $_POST['event_name'];
+// Page title
+$pageTitle = 'New Registration — EventHub';
 
-    mysqli_query($conn, "INSERT INTO registrations 
-    (full_name, email, phone, event_name) 
-    VALUES ('$name', '$email', '$phone', '$event')");
+// If form is submitted
+if(isset($_POST['submit'])){
 
-    header("Location: index.php");
+    // Insert data into registrations table
+    $stmt = $pdo->prepare("INSERT INTO registrations (user_id, event_id, phone) VALUES (?, ?, ?)");
+    $stmt->execute([
+        $_POST['user_id'],
+        $_POST['event_id'],
+        $_POST['phone']
+    ]);
+
+    // Redirect after saving
+    header("Location: index.php?created=1");
+    exit;
 }
 ?>
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Register Event</title>
-
-<style>
-body{
-    font-family: Arial;
-    background:#f4f6f9;
-    margin:0;
-    padding:20px;
-}
-
-.container{
-    width:40%;
-    margin:auto;
-    background:white;
-    padding:25px;
-    border-radius:12px;
-    box-shadow:0 2px 15px rgba(0,0,0,0.1);
-}
-
-h2{
-    text-align:center;
-    color:#333;
-    margin-bottom:20px;
-}
-
-label{
-    font-weight:bold;
-    font-size:14px;
-}
-
-input{
-    width:100%;
-    padding:12px;
-    margin:8px 0 15px 0;
-    border-radius:6px;
-    border:1px solid #ddd;
-    font-size:14px;
-}
-
-button{
-    width:100%;
-    padding:12px;
-    border:none;
-    border-radius:6px;
-    background:#2c3e50;
-    color:white;
-    font-size:16px;
-    cursor:pointer;
-}
-
-button:hover{
-    background:#34495e;
-}
-
-a{
-    display:block;
-    text-align:center;
-    margin-top:15px;
-    text-decoration:none;
-    color:#3498db;
-}
-</style>
-
+    <meta charset="utf-8">
+    <title><?= $pageTitle ?></title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<div class="container">
-<h2>🎟 Register Event</h2>
+<header>
+  <nav>
+    <a href="index.php">Home</a>
+    <a href="create.php">New Registration</a>
+    <a href="add_user.php">Add User</a>
+    <a href="add_event.php">Add Event</a>
+  </nav>
+</header>
 
-<form method="POST">
-<label>Full Name</label>
-<input type="text" name="full_name" required>
+<div class="page">
+  <h1>New Registration</h1>
 
-<label>Email</label>
-<input type="email" name="email" required>
+  <!-- Registration form -->
+  <form method="POST">
 
-<label>Phone</label>
-<input type="text" name="phone" required>
+    <!-- Dropdown for users -->
+    <label>Select User</label>
+    <select name="user_id" required>
+      <option value="">-- Choose User --</option>
+      <?php
+      // Get users from database
+      $users = $pdo->query("SELECT id,name FROM users ORDER BY name")->fetchAll();
+      foreach($users as $u){
+        echo "<option value=\"" . (int)$u['id'] . "\">" . htmlspecialchars($u['name']) . "</option>";
+      }
+      ?>
+    </select>
 
-<label>Event Name</label>
-<input type="text" name="event_name" required>
+    <!-- Dropdown for events -->
+    <label>Select Event</label>
+    <select name="event_id" required>
+      <option value="">-- Choose Event --</option>
+      <?php
+      // Get events from database
+      $events = $pdo->query("SELECT id,event_name FROM events ORDER BY event_date")->fetchAll();
+      foreach($events as $e){
+        echo "<option value=\"" . (int)$e['id'] . "\">" . htmlspecialchars($e['event_name']) . "</option>";
+      }
+      ?>
+    </select>
 
-<button type="submit" name="submit">Register</button>
+    <!-- Phone number input -->
+    <label>Phone Number</label>
+    <input type="text" name="phone" placeholder="Phone Number" required>
 
-<a href="index.php">← Back to List</a>
-
-</form>
+    <!-- Submit button -->
+    <button type="submit" name="submit">Register</button>
+  </form>
 </div>
+
+<footer style="text-align:center;margin:2rem 0;">
+  &copy; <?= date('Y') ?> EventHub
+</footer>
 
 </body>
 </html>

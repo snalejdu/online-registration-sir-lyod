@@ -1,117 +1,143 @@
-<?php include 'db.php'; ?>
+<?php
+include 'db.php';
+$pageTitle = 'Registrations — EventHub';
+
+// Fetch registrations with user and event info
+$sql = "SELECT registrations.id,
+               users.name AS user_name,
+               users.email,
+               events.event_name,
+               events.event_date,
+               registrations.phone,
+               registrations.created_at
+        FROM registrations
+        INNER JOIN users ON registrations.user_id = users.id
+        INNER JOIN events ON registrations.event_id = events.id
+        ORDER BY registrations.created_at DESC";
+
+$stmt = $pdo->query($sql);
+$rows = $stmt->fetchAll();
+?>
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Event Registration System</title>
+    <meta charset="utf-8">
+    <title><?= $pageTitle ?></title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<h2>Event Registrations</h2>
+<header>
+  <nav>
+    <a href="index.php">Home</a>
+    <a href="create.php">New Registration</a>
+    <a href="add_user.php">Add User</a>
+    <a href="add_event.php">Add Event</a>
+  </nav>
+</header>
 
-<style>
-body{
-    font-family: Arial, sans-serif;
-    background:#f4f6f9;
-    margin:0;
-    padding:20px;
-}
+<div class="page">
 
-.container{
-    width:80%;
-    margin:auto;
-    background:white;
-    padding:20px;
-    border-radius:10px;
-    box-shadow:0 2px 10px rgba(0,0,0,0.1);
-}
+  <h1 class="page-title">All <em>Registrations</em></h1>
 
-h2{
-    text-align:center;
-    color:#333;
-}
+  <p>
+    <a href="create.php" class="btn">+ New Registration</a>
+    <a href="add_user.php" class="btn btn-ghost">+ Add User</a>
+    <a href="add_event.php" class="btn btn-ghost">+ Add Event</a>
+  </p>
 
-table{
-    width:100%;
-    border-collapse: collapse;
-    margin-top:20px;
-}
+  <p class="page-subtitle">
+    Manage event sign-ups, edit details, or remove entries below.
+  </p>
 
-table, th, td{
-    border:1px solid #ddd;
-}
+  <!-- Success Messages -->
+  <?php if (isset($_GET['deleted'])): ?>
+    <div class="alert alert-success">✓ Registration deleted successfully.</div>
+  <?php endif; ?>
 
-th, td{
-    padding:12px;
-    text-align:left;
-}
+  <?php if (isset($_GET['created'])): ?>
+    <div class="alert alert-success">✓ Registration added.</div>
+  <?php endif; ?>
 
-th{
-    background:#2c3e50;
-    color:white;
-}
+  <?php if (isset($_GET['updated'])): ?>
+    <div class="alert alert-success">✓ Registration updated.</div>
+  <?php endif; ?>
 
-a{
-    text-decoration:none;
-    color:#3498db;
-}
+  <div class="card">
 
-button{
-    padding:10px 15px;
-    border:none;
-    border-radius:5px;
-    background:#2c3e50;
-    color:white;
-    cursor:pointer;
-}
+    <?php if ($rows && count($rows) > 0): ?>
 
-input{
-    width:100%;
-    padding:10px;
-    margin:8px 0;
-    border-radius:5px;
-    border:1px solid #ddd;
-}
-</style>
-<br><br>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>User</th>
+              <th>Email</th>
+              <th>Event</th>
+              <th>Event Date</th>
+              <th>Phone</th>
+              <th>Registered</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
 
-<div class="container">
+          <tbody>
+          <?php $i = 1; foreach ($rows as $row): ?>
+            <tr>
+              <td><?= $i++ ?></td>
+              <td><strong><?= htmlspecialchars($row['user_name']) ?></strong></td>
+              <td><?= htmlspecialchars($row['email']) ?></td>
+              <td>
+                <span class="badge">
+                  <?= htmlspecialchars($row['event_name']) ?>
+                </span>
+              </td>
+              <td>
+                <?= date('M j, Y', strtotime($row['event_date'])) ?>
+              </td>
+              <td><?= htmlspecialchars($row['phone']) ?></td>
+              <td>
+                <?= date('M j, Y', strtotime($row['created_at'])) ?>
+              </td>
+              <td>
+                <a href="edit.php?id=<?= (int)$row['id'] ?>" class="btn btn-ghost btn-sm">✏ Edit</a>
 
-<h2>🎟 Event Registration List</h2>
+                <form method="POST"
+                      action="delete.php"
+                      onsubmit="return confirm('Delete this registration? This cannot be undone.');"
+                      style="display:inline;">
+                  <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                  <button type="submit" class="btn btn-danger">✕ Delete</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
 
-<a href="create.php">
-<button>Add New Participant</button>
-</a>
+        </table>
+      </div>
 
-<table>
-<tr>
-<th>Name</th>
-<th>Email</th>
-<th>Phone</th>
-<th>Event</th>
-<th>Action</th>
-</tr>
+    <?php else: ?>
 
-<?php
-$result = mysqli_query($conn, "SELECT * FROM registrations");
+      <div class="empty">
+        <p>
+          No registrations yet.
+          <a href="create.php" style="color:var(--accent);">
+            Register the first participant →
+          </a>
+        </p>
+      </div>
 
-while($row = mysqli_fetch_assoc($result)){
-?>
+    <?php endif; ?>
 
-<tr>
-<td><?= $row['full_name'] ?></td>
-<td><?= $row['email'] ?></td>
-<td><?= $row['phone'] ?></td>
-<td><?= $row['event_name'] ?></td>
-<td>
-<a href="edit.php?id=<?= $row['id'] ?>">Edit</a> |
-<a href="delete.php?id=<?= $row['id'] ?>" 
-onclick="return confirm('Delete this record?')">Delete</a>
-</td>
-</tr>
+  </div>
 
-<?php } ?>
+  <footer style="text-align:center;margin:2rem 0;">
+    &copy; <?= date('Y') ?> EventHub
+  </footer>
 
-</table>
 </div>
 
 </body>
